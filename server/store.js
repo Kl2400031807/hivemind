@@ -98,6 +98,7 @@ export async function createStore({
   connectionString = process.env.DATABASE_URL,
   prefix = '',
   seed = emptyWorkspace,
+  poolSize = 5,
 } = {}) {
   if (!connectionString)
     throw new Error(
@@ -109,7 +110,7 @@ export async function createStore({
   const workspaces = `${prefix}workspaces`;
   const pool = new pg.Pool({
     ...(await connectionConfig(connectionString)),
-    max: 5,
+    max: poolSize,
     idleTimeoutMillis: 30000,
     connectionTimeoutMillis: 15000,
   });

@@ -14,6 +14,7 @@ import {
   Users,
 } from 'lucide-react';
 import './auth.css';
+import { readJson } from './http.js';
 
 export function HiveMark({ size = 22 }) {
   return (
@@ -153,11 +154,15 @@ export function AuthPage({ onAuthenticated, notice }) {
           remember,
         }),
       });
-      const data = await res.json();
+      const data = await readJson(res);
       if (!res.ok) throw new Error((data.error || 'Something went wrong').replace(/^\w+: /, ''));
       onAuthenticated(data.user);
     } catch (err) {
-      setError(err.message);
+      setError(
+        err instanceof TypeError
+          ? 'Cannot reach the HiveMind server. Check your internet connection and try again.'
+          : err.message,
+      );
     } finally {
       setBusy(false);
     }

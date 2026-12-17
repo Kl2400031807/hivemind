@@ -34,6 +34,7 @@ import {
 import './styles.css';
 import { AuthPage, HiveMark } from './AuthPage.jsx';
 import { RichText } from './RichText.jsx';
+import { readJson } from './http.js';
 
 const nav = [
   ['Overview', LayoutDashboard],
@@ -71,14 +72,18 @@ const initials = (n) =>
     .join('');
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 const providerLabel = (p) => (p === 'hindsight' ? 'Hindsight AI' : 'No memory');
+const fetchOrExplain = (...args) =>
+  fetch(...args).catch(() => {
+    throw new Error('Cannot reach the HiveMind server. Check your connection and try again.');
+  });
 async function api(url, body, method = 'POST') {
-  const res = await fetch(
+  const res = await fetchOrExplain(
     `/api/${url}`,
     body === undefined
       ? {}
       : { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) },
   );
-  const data = await res.json();
+  const data = await readJson(res);
   // An expired or missing session returns the user to the sign-in page.
   if (res.status === 401) window.dispatchEvent(new Event('hivemind:signed-out'));
   if (!res.ok) throw new Error(data.error || 'Something went wrong');
@@ -1733,7 +1738,7 @@ function Root() {
   const [notice, setNotice] = useState('');
   useEffect(() => {
     fetch('/api/auth/me')
-      .then((r) => (r.ok ? r.json() : { user: null }))
+      .then(async (r) => (r.ok ? readJson(r) : { user: null }))
       .then((d) => setUser(d.user))
       .catch(() => setUser(null));
     const expired = () => {

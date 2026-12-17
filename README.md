@@ -54,6 +54,21 @@ Keys and the database URL remain server-side. `.env` is excluded from Git. Use a
 
 **Verification status:** verified live against Hindsight Cloud on 2026-12-17: notes typed into a new account were retained, the brief and memory answers recalled them (budget, data-hosting requirement, overdue commitment), and removing a person deleted their bank. Automated tests use a fake Hindsight service so they cost no credits.
 
+## Deploy on Vercel
+
+The repository deploys as-is: Vercel builds the React app into `dist/`, and `api/index.js` runs the Express API as a serverless function (`vercel.json` sends every `/api/*` request to it).
+
+In Vercel → Project → **Settings → Environment Variables**, add the same values as your `.env`, then redeploy:
+
+| Variable                | Value                                    |
+| ----------------------- | ---------------------------------------- |
+| `DATABASE_URL`          | Your Neon connection string              |
+| `HINDSIGHT_API_URL`     | Your Hindsight API URL                   |
+| `HINDSIGHT_API_KEY`     | Your Hindsight API key                   |
+| `HINDSIGHT_BANK_PREFIX` | `hivemind-hwh4` (or any prefix you like) |
+
+Without these, sign-in shows a clear “missing DATABASE_URL” message instead of failing silently.
+
 ## What you can do
 
 - **Accounts:** register, sign in (with “Remember me”), and sign out. Each user's contacts, notes and Hindsight memory banks are private to them. New accounts start empty.

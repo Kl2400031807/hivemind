@@ -121,13 +121,21 @@ export function createApp(store, options = {}) {
     'Too many sign-in attempts. Wait a minute and try again.',
   );
   app.disable('x-powered-by');
+  // Behind Vercel's proxy: trust X-Forwarded-* so cookies are marked Secure over
+  // HTTPS and rate limits see the visitor's IP. The Host check below guards a
+  // local server against DNS rebinding; Vercel only forwards requests for
+  // domains attached to the project, so it is skipped there.
+  const behindProxy = options.behindProxy ?? !!process.env.VERCEL;
+  if (behindProxy) app.set('trust proxy', true);
+  const checkHost = options.checkHost ?? !behindProxy;
   app.use((req, res, next) => {
     res.set('X-Content-Type-Options', 'nosniff');
     res.set('X-Frame-Options', 'DENY');
     res.set('Referrer-Policy', 'no-referrer');
     // DNS-rebinding defence: only answer for known host names.
     const hostname = (req.headers.host || '').toLowerCase().replace(/:\d+$/, '');
-    if (!allowedHosts.has(hostname)) return res.status(403).json({ error: 'Unknown host' });
+    if (checkHost && !allowedHosts.has(hostname))
+      return res.status(403).json({ error: 'Unknown host' });
     // Browser mutations must originate from the same host. No wildcard CORS.
     if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method) && req.headers.origin) {
       try {
