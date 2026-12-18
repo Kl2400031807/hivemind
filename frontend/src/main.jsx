@@ -34,7 +34,7 @@ import {
 import './styles.css';
 import { AuthPage, HiveMark } from './AuthPage.jsx';
 import { RichText } from './RichText.jsx';
-import { readJson } from './http.js';
+import { fetchWithTimeout, readJson, SERVER_WAKING } from './http.js';
 
 const nav = [
   ['Overview', LayoutDashboard],
@@ -72,10 +72,8 @@ const initials = (n) =>
     .join('');
 const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 const providerLabel = (p) => (p === 'hindsight' ? 'Hindsight AI' : 'No memory');
-const fetchOrExplain = (...args) =>
-  fetch(...args).catch(() => {
-    throw new Error('Cannot reach the HiveMind server. Check your connection and try again.');
-  });
+// Briefs and memory answers can take a while; allow up to 3 minutes.
+const fetchOrExplain = (url, options) => fetchWithTimeout(url, options, 180000);
 async function api(url, body, method = 'POST') {
   const res = await fetchOrExplain(
     `/api/${url}`,
@@ -1737,10 +1735,18 @@ function Root() {
   const [user, setUser] = useState(undefined);
   const [notice, setNotice] = useState('');
   useEffect(() => {
-    fetch('/api/auth/me')
-      .then(async (r) => (r.ok ? readJson(r) : { user: null }))
-      .then((d) => setUser(d.user))
-      .catch(() => setUser(null));
+    // Never leave the start screen spinning: if the server does not answer
+    // in time, show the sign-in page with an explanation.
+    fetchWithTimeout('/api/auth/me', {}, 20000)
+      .then(async (r) => {
+        if (r.status >= 500) setNotice(SERVER_WAKING);
+        return r.ok ? readJson(r) : { user: null };
+      })
+      .then((d) => setUser(d.user ?? null))
+      .catch((error) => {
+        setNotice(error.message);
+        setUser(null);
+      });
     const expired = () => {
       setNotice('Your session has ended. Please sign in again.');
       setUser(null);
@@ -1749,7 +1755,7 @@ function Root() {
     return () => window.removeEventListener('hivemind:signed-out', expired);
   }, []);
   async function signOut() {
-    await fetch('/api/auth/logout', { method: 'POST' }).catch(() => {});
+    await fetchWithTimeout('/api/auth/logout', { method: 'POST' }).catch(() => {});
     setNotice('');
     setUser(null);
   }

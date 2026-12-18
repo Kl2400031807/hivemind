@@ -14,7 +14,7 @@ import {
   Users,
 } from 'lucide-react';
 import './auth.css';
-import { readJson } from './http.js';
+import { fetchWithTimeout, readJson } from './http.js';
 
 export function HiveMark({ size = 22 }) {
   return (
@@ -144,25 +144,25 @@ export function AuthPage({ onAuthenticated, notice }) {
     }
     setBusy(true);
     try {
-      const res = await fetch(`/api/auth/${register ? 'register' : 'login'}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          ...(register ? { name: form.name } : {}),
-          email: form.email,
-          password: form.password,
-          remember,
-        }),
-      });
+      const res = await fetchWithTimeout(
+        `/api/auth/${register ? 'register' : 'login'}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            ...(register ? { name: form.name } : {}),
+            email: form.email,
+            password: form.password,
+            remember,
+          }),
+        },
+        90000,
+      );
       const data = await readJson(res);
       if (!res.ok) throw new Error((data.error || 'Something went wrong').replace(/^\w+: /, ''));
       onAuthenticated(data.user);
     } catch (err) {
-      setError(
-        err instanceof TypeError
-          ? 'Cannot reach the HiveMind server. Check your internet connection and try again.'
-          : err.message,
-      );
+      setError(err.message);
     } finally {
       setBusy(false);
     }
