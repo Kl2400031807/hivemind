@@ -2,7 +2,7 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
 // In development, /api requests go to the backend on port 3000.
-// In production, frontend/vercel.json forwards /api to the Render backend.
+// In production, vercel.json (repository root) forwards /api to the Render backend.
 export default defineConfig({
   plugins: [react()],
   build: { outDir: 'dist' },

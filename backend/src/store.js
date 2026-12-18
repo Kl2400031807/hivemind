@@ -102,7 +102,7 @@ export async function createStore({
 } = {}) {
   if (!connectionString)
     throw new Error(
-      'DATABASE_URL is not set. Add your PostgreSQL (Neon) connection string to .env.',
+      'DATABASE_URL is not set. Add your PostgreSQL (Neon) connection string to backend/.env locally, or under Environment in your Render service.',
     );
   if (!PREFIX.test(prefix)) throw new Error(`Invalid table prefix: ${prefix}`);
   const users = `${prefix}users`;

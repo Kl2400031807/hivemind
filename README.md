@@ -19,7 +19,7 @@ The project is split into two independent apps:
 | `backend/`  | Node + Express API: accounts, records, Hindsight memory, Neon | **Render** |
 | `frontend/` | React + Vite website                                          | **Vercel** |
 
-In production, the browser only talks to the Vercel site. `frontend/vercel.json` forwards every `/api/*` request to the Render backend, so sign-in cookies stay on one site and no CORS setup is needed.
+In production, the browser only talks to the Vercel site. `vercel.json` forwards every `/api/*` request to the Render backend, so sign-in cookies stay on one site and no CORS setup is needed.
 
 ## Run locally
 
@@ -66,13 +66,13 @@ Keys and the database URL remain server-side, in the backend only. `.env` is exc
 
 New → **Web Service** → connect the GitHub repository, then:
 
-| Setting        | Value              |
-| -------------- | ------------------ |
-| Name           | `hivemind-backend` |
-| Root Directory | `backend`          |
-| Runtime        | Node               |
-| Build Command  | `npm install`      |
-| Start Command  | `npm start`        |
+| Setting        | Value                                                        |
+| -------------- | ------------------------------------------------------------ |
+| Name           | `hivemind-backend`                                           |
+| Root Directory | `backend`                                                    |
+| Runtime        | Node                                                         |
+| Build Command  | `npm install` (or `npm install && npm run build`; both work) |
+| Start Command  | `npm start`                                                  |
 
 Environment variables (values from your `backend/.env`):
 
@@ -83,14 +83,15 @@ Environment variables (values from your `backend/.env`):
 | `HINDSIGHT_API_URL`     | Your Hindsight API URL      |
 | `HINDSIGHT_BANK_PREFIX` | `hivemind-hwh4`             |
 
-`PORT` and `HOST` are handled automatically on Render. When it is live, `https://<your-service>.onrender.com/api/health` returns `{"ok":true,...}`.
+`PORT` and `HOST` are handled automatically on Render (the server always listens on `0.0.0.0` there), and Node.js 24 is used. When it is live, `https://<your-service>.onrender.com/api/health` returns `{"ok":true,...}`.
 
 ### 2. Frontend on Vercel
 
-1. If your Render URL is not `https://hivemind-backend.onrender.com`, change the `destination` in `frontend/vercel.json` to it.
-2. Vercel → Project → **Settings → General → Root Directory**: `frontend` (framework preset: Vite).
-3. The frontend needs **no environment variables**. Remove any database or Hindsight variables from Vercel; they belong on Render only.
-4. Redeploy.
+`vercel.json` at the repository root tells Vercel to install and build `frontend/` and publish `frontend/dist`, so the Vercel project's **Root Directory stays at the repository root** (leave it blank).
+
+1. If your Render URL is not `https://hivemind-backend.onrender.com`, change the `/api` `destination` in `vercel.json` to it.
+2. The frontend needs **no environment variables**. Remove any database or Hindsight variables from Vercel; they belong on Render only.
+3. Push to `main`; Vercel redeploys automatically.
 
 Render's free plan sleeps after 15 minutes without traffic; the first request afterwards can take up to a minute while it wakes up.
 
@@ -177,7 +178,7 @@ backend/
 frontend/
   src/                React UI and responsive styles
   vite.config.js      Dev server; forwards /api to the backend on port 3000
-  vercel.json         Forwards /api to the Render backend in production
+vercel.json           Vercel: builds frontend/, forwards /api to the Render backend
 e2e/                  Browser tests (Playwright) running both halves together
 scripts/              dev runner, single-process start, walkthrough recording
 docs/                 Architecture, demo script, content drafts, screenshots

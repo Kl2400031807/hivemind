@@ -22,8 +22,9 @@ else
   app.get('/', (_req, res) => res.json({ name: 'HiveMind API', ok: true, health: '/api/health' }));
 
 const port = Number(process.env.PORT || 3000);
-// Render routes traffic to 0.0.0.0; locally, listen on loopback only.
-const host = process.env.HOST || (process.env.RENDER ? '0.0.0.0' : '127.0.0.1');
+// Render routes traffic to 0.0.0.0 (always, even if HOST was copied from a
+// local .env); locally, listen on loopback only unless HOST says otherwise.
+const host = process.env.RENDER ? '0.0.0.0' : process.env.HOST || '127.0.0.1';
 const server = app.listen(port, host, () =>
   console.log(`HiveMind API is ready at http://localhost:${port} (PostgreSQL + Hindsight Cloud)`),
 );
