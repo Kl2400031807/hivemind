@@ -10,7 +10,7 @@ import { fakeHindsight } from './fake-hindsight.js';
 // forwards /api/* to this backend on Render. These tests send the headers
 // that path produces.
 const FRONTEND = 'https://hivemind-meet.vercel.app';
-const BACKEND = 'hivemind-backend.onrender.com';
+const BACKEND = 'hivemind-i2t7.onrender.com';
 
 async function hosted(options = {}) {
   const client = fakeHindsight();

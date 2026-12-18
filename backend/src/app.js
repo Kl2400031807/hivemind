@@ -130,10 +130,16 @@ export function createApp(store, options = {}) {
   if (behindProxy) app.set('trust proxy', true);
   const checkHost = options.checkHost ?? !behindProxy;
   // The frontend (Vercel) forwards /api/* to this server, so its origin is
-  // trusted for writes. ALLOWED_ORIGINS lists extra sites, comma-separated.
+  // trusted for writes. FRONTEND_URL (and ALLOWED_ORIGINS, comma-separated)
+  // list sites allowed to call the API directly.
   const allowedOrigins = new Set(
-    (options.allowedOrigins ?? (process.env.ALLOWED_ORIGINS || '').split(','))
-      .map((o) => o.trim().replace(/\/$/, '').toLowerCase())
+    (
+      options.allowedOrigins ?? [
+        process.env.FRONTEND_URL,
+        ...(process.env.ALLOWED_ORIGINS || '').split(','),
+      ]
+    )
+      .map((o) => (o || '').trim().replace(/\/$/, '').toLowerCase())
       .filter(Boolean),
   );
   const firstHeader = (value) => (value || '').split(',')[0].trim().toLowerCase();

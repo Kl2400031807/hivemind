@@ -89,7 +89,7 @@ Environment variables (values from your `backend/.env`):
 
 `vercel.json` at the repository root tells Vercel to install and build `frontend/` and publish `frontend/dist`, so the Vercel project's **Root Directory stays at the repository root** (leave it blank).
 
-1. If your Render URL is not `https://hivemind-backend.onrender.com`, change the `/api` `destination` in `vercel.json` to it.
+1. The `/api` `destination` in `vercel.json` must be your Render URL (currently `https://hivemind-i2t7.onrender.com`). Vercel environment variables cannot change it; edit the file.
 2. The frontend needs **no environment variables**. Remove any database or Hindsight variables from Vercel; they belong on Render only.
 3. Push to `main`; Vercel redeploys automatically.
 

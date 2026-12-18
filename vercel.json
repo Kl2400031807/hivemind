@@ -5,7 +5,7 @@
   "buildCommand": "npm run build --prefix frontend",
   "outputDirectory": "frontend/dist",
   "rewrites": [
-    { "source": "/api/:path*", "destination": "https://hivemind-backend.onrender.com/api/:path*" },
+    { "source": "/api/:path*", "destination": "https://hivemind-i2t7.onrender.com/api/:path*" },
     { "source": "/((?!api/|assets/|favicon\\.svg).*)", "destination": "/index.html" }
   ]
 }
