@@ -13,7 +13,7 @@ The central workflow is: **record → retain → recall → prepare → receive 
 | Interface           | React, Vite, Lucide, CSS          | Meetings, timeline, follow-ups, briefing review, feedback, comparison                       |
 | API                 | Express 5 and Zod                 | Validate bounded inputs, enforce contact references, coordinate persistence and agent calls |
 | Transactional state | PostgreSQL (Neon) via `pg`        | Preserve the workspace across reloads/restarts; roll back failed mutations                  |
-| Agent               | `server/agent.js`                 | Build contact context, sync changes, retrieve memory, request a preparation reflection      |
+| Agent               | `backend/src/agent.js`            | Build contact context, sync changes, retrieve memory, request a preparation reflection      |
 | AI memory           | Official Hindsight JavaScript SDK | Retain source records, recall relevant facts, reflect on meeting context                    |
 
 ## Accounts and data model

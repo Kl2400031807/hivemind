@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createMemoryStore, emptyWorkspace } from '../server/store.js';
-import { createApp } from '../server/app.js';
-import { MemoryAgent } from '../server/agent.js';
+import { createMemoryStore, emptyWorkspace } from '../src/store.js';
+import { createApp } from '../src/app.js';
+import { MemoryAgent } from '../src/agent.js';
 import { fakeHindsight } from './fake-hindsight.js';
 import { createSeed } from './fixtures/sample-data.js';
 

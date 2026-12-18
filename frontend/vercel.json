@@ -1,12 +1,10 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "vite",
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
-  "functions": {
-    "api/index.js": { "maxDuration": 120 }
-  },
   "rewrites": [
-    { "source": "/api/(.*)", "destination": "/api" },
+    { "source": "/api/:path*", "destination": "https://hivemind-backend.onrender.com/api/:path*" },
     { "source": "/((?!api/|assets/|favicon\\.svg).*)", "destination": "/index.html" }
   ]
 }

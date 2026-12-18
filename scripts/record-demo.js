@@ -1,13 +1,13 @@
-import 'dotenv/config';
+process.loadEnvFile('backend/.env'); // Hindsight credentials
 import { chromium } from '@playwright/test';
-import express from 'express';
 import { mkdir } from 'node:fs/promises';
 import path from 'node:path';
-import { createMemoryStore } from '../server/store.js';
-import { createApp } from '../server/app.js';
+import { createMemoryStore } from '../backend/src/store.js';
+import { createApp } from '../backend/src/app.js';
 import { randomUUID } from 'node:crypto';
-import { MemoryAgent, todayIST } from '../server/agent.js';
-import { cloudConfig, createHindsightClient } from '../server/hindsight.js';
+import { MemoryAgent, todayIST } from '../backend/src/agent.js';
+import { cloudConfig, createHindsightClient } from '../backend/src/hindsight.js';
+import { serveFrontend } from '../backend/src/static.js';
 
 // Record against isolated in-memory accounts. This never changes the Neon database.
 const store = createMemoryStore(); // starts empty: no sample data
@@ -15,7 +15,9 @@ const store = createMemoryStore(); // starts empty: no sample data
 const prefix = `hivemind-demo-${randomUUID().slice(0, 8)}`;
 // DEMO_DRY_RUN=1 rehearses every step against the offline test double (no credits).
 const dryRun = process.env.DEMO_DRY_RUN === '1';
-const fake = dryRun ? (await import('../tests/fake-hindsight.js')).fakeHindsight() : undefined;
+const fake = dryRun
+  ? (await import('../backend/tests/fake-hindsight.js')).fakeHindsight()
+  : undefined;
 const app = createApp(store, {
   agentFor: (_userId, workspace) => {
     const agent = new MemoryAgent(workspace, { prefix, ...(fake && { client: fake }) });
@@ -23,7 +25,7 @@ const app = createApp(store, {
     return agent;
   },
 });
-app.use(express.static(path.resolve('dist')));
+serveFrontend(app, path.resolve('frontend/dist'));
 const server = app.listen(0, '127.0.0.1');
 await new Promise((resolve) => server.once('listening', resolve));
 await mkdir('docs', { recursive: true });

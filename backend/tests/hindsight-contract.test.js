@@ -1,9 +1,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import express from 'express';
-import { createMemoryWorkspace } from '../server/store.js';
-import { MemoryAgent } from '../server/agent.js';
-import { createHindsightClient } from '../server/hindsight.js';
+import { createMemoryWorkspace } from '../src/store.js';
+import { MemoryAgent } from '../src/agent.js';
+import { createHindsightClient } from '../src/hindsight.js';
 import { createSeed } from './fixtures/sample-data.js';
 
 test('installed Hindsight SDK sends real HTTP retain, recall, and reflect requests', async () => {

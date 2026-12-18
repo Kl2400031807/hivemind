@@ -2,9 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import 'dotenv/config';
 import { randomUUID } from 'node:crypto';
-import { createMemoryWorkspace, createStore } from '../server/store.js';
-import { MemoryAgent, genericBrief, isOverdue, withDueStatus } from '../server/agent.js';
-import { cloudConfig } from '../server/hindsight.js';
+import { createMemoryWorkspace, createStore } from '../src/store.js';
+import { MemoryAgent, genericBrief, isOverdue, withDueStatus } from '../src/agent.js';
+import { cloudConfig } from '../src/hindsight.js';
 import { createSeed } from './fixtures/sample-data.js';
 import { fakeHindsight } from './fake-hindsight.js';
 

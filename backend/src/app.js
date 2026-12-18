@@ -121,13 +121,22 @@ export function createApp(store, options = {}) {
     'Too many sign-in attempts. Wait a minute and try again.',
   );
   app.disable('x-powered-by');
-  // Behind Vercel's proxy: trust X-Forwarded-* so cookies are marked Secure over
-  // HTTPS and rate limits see the visitor's IP. The Host check below guards a
-  // local server against DNS rebinding; Vercel only forwards requests for
-  // domains attached to the project, so it is skipped there.
-  const behindProxy = options.behindProxy ?? !!process.env.VERCEL;
+  // Hosted on Render (or Vercel), requests arrive through the platform's proxy.
+  // Trust X-Forwarded-* so cookies are marked Secure over HTTPS and rate limits
+  // see the visitor's IP. The Host check guards a local server against DNS
+  // rebinding; hosting platforms only route their own domains, so it is skipped.
+  const behindProxy =
+    options.behindProxy ?? !!(process.env.RENDER || process.env.VERCEL || process.env.TRUST_PROXY);
   if (behindProxy) app.set('trust proxy', true);
   const checkHost = options.checkHost ?? !behindProxy;
+  // The frontend (Vercel) forwards /api/* to this server, so its origin is
+  // trusted for writes. ALLOWED_ORIGINS lists extra sites, comma-separated.
+  const allowedOrigins = new Set(
+    (options.allowedOrigins ?? (process.env.ALLOWED_ORIGINS || '').split(','))
+      .map((o) => o.trim().replace(/\/$/, '').toLowerCase())
+      .filter(Boolean),
+  );
+  const firstHeader = (value) => (value || '').split(',')[0].trim().toLowerCase();
   app.use((req, res, next) => {
     res.set('X-Content-Type-Options', 'nosniff');
     res.set('X-Frame-Options', 'DENY');
@@ -136,14 +145,20 @@ export function createApp(store, options = {}) {
     const hostname = (req.headers.host || '').toLowerCase().replace(/:\d+$/, '');
     if (checkHost && !allowedHosts.has(hostname))
       return res.status(403).json({ error: 'Unknown host' });
-    // Browser mutations must originate from the same host. No wildcard CORS.
+    // Browser writes must come from this site (directly, or through the
+    // frontend's proxy) or a listed origin. There is no wildcard CORS.
     if (!['GET', 'HEAD', 'OPTIONS'].includes(req.method) && req.headers.origin) {
+      let origin;
       try {
-        if (new URL(req.headers.origin).host !== req.headers.host)
-          return res.status(403).json({ error: 'Cross-origin write rejected' });
+        origin = new URL(req.headers.origin);
       } catch {
         return res.status(403).json({ error: 'Invalid origin' });
       }
+      const sameSite =
+        origin.host === req.headers.host ||
+        (behindProxy && origin.host === firstHeader(req.headers['x-forwarded-host'])) ||
+        allowedOrigins.has(origin.origin.toLowerCase());
+      if (!sameSite) return res.status(403).json({ error: 'Cross-origin write rejected' });
     }
     next();
   });

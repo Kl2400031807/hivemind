@@ -10,34 +10,40 @@ Built for **HackwithHyderabad 4.0**, based on the Meeting Prep Agent topic in th
 
 ![HiveMind dashboard](docs/screenshots/dashboard.png)
 
+## Project structure
+
+The project is split into two independent apps:
+
+| Folder      | What it is                                                    | Hosted on  |
+| ----------- | ------------------------------------------------------------- | ---------- |
+| `backend/`  | Node + Express API: accounts, records, Hindsight memory, Neon | **Render** |
+| `frontend/` | React + Vite website                                          | **Vercel** |
+
+In production, the browser only talks to the Vercel site. `frontend/vercel.json` forwards every `/api/*` request to the Render backend, so sign-in cookies stay on one site and no CORS setup is needed.
+
 ## Run locally
 
-Requires **Node.js 22.13+** (tested with Node 24.4.1), npm, and a **PostgreSQL database** (we use [Neon](https://neon.tech); any PostgreSQL 13+ works). Put its connection string in `.env` as `DATABASE_URL` (see `.env.example`).
+Requires **Node.js 22.13+** (tested with Node 24.4.1), npm, and a **PostgreSQL database** (we use [Neon](https://neon.tech); any PostgreSQL 13+ works). Put its connection string in `backend/.env` as `DATABASE_URL` (see `backend/.env.example`).
 
 ```powershell
 cd E:\HackwithHyderabad
-npm install
+npm run setup
 npm run dev
 ```
 
-Open **http://localhost:3000** and **create an account**. The first launch creates the `users`, `sessions` and `workspaces` tables in PostgreSQL. Each new account gets its own private, **empty** workspace: there is no sample data. Add your own people, meetings and notes.
+`npm run setup` installs the root tools and both apps. `npm run dev` starts the backend on port 3000 and the frontend on port 5173. Open **http://localhost:5173** and **create an account**. The first launch creates the `users`, `sessions` and `workspaces` tables in PostgreSQL. Each new account gets its own private, **empty** workspace: there is no sample data.
 
-**Hindsight Cloud credentials are required** for briefs and memory questions. Without them you can still browse and save records, but memory features return an error explaining how to connect. There is no local substitute for Hindsight.
+**Hindsight Cloud credentials are required** for briefs and memory questions. Without them you can still browse and save records, but memory features return an error explaining how to connect.
 
-For a production build running locally:
-
-```powershell
-npm run build
-npm start
-```
+To run each half on its own: `npm run dev --prefix backend` and `npm run dev --prefix frontend`. For a production-style single process on http://localhost:3000 (built frontend served by the backend): `npm start`.
 
 ## Connect Hindsight
 
 The official Hindsight JavaScript SDK runs on the server and uses **retain**, **recall**, and **reflect**. Hindsight's configured model performs the AI reasoning; no second LLM API key is needed.
 
 1. Create a Hindsight Cloud account and an API key.
-2. If you have no `.env` yet, copy the example: `Copy-Item .env.example .env`
-3. Edit `.env` locally:
+2. If you have no `backend/.env` yet, copy the example: `Copy-Item backend\.env.example backend\.env`
+3. Edit `backend/.env` locally:
 
    ```dotenv
    HINDSIGHT_API_URL=https://api.hindsight.ai
@@ -50,24 +56,43 @@ The official Hindsight JavaScript SDK runs on the server and uses **retain**, **
 4. Restart HiveMind. Open **Settings & preferences → Sync all memories**, or prepare a meeting to sync that contact on demand.
 5. Confirm the brief says **Hindsight AI** and lists recalled memories under the source disclosure.
 
-Keys and the database URL remain server-side. `.env` is excluded from Git. Use a different bank prefix when switching Hindsight accounts; sync receipts are tied to bank names in the database.
+Keys and the database URL remain server-side, in the backend only. `.env` is excluded from Git. Use a different bank prefix when switching Hindsight accounts; sync receipts are tied to bank names in the database.
 
 **Verification status:** verified live against Hindsight Cloud on 2026-12-17: notes typed into a new account were retained, the brief and memory answers recalled them (budget, data-hosting requirement, overdue commitment), and removing a person deleted their bank. Automated tests use a fake Hindsight service so they cost no credits.
 
-## Deploy on Vercel
+## Deploy: backend on Render, frontend on Vercel
 
-The repository deploys as-is: Vercel builds the React app into `dist/`, and `api/index.js` runs the Express API as a serverless function (`vercel.json` sends every `/api/*` request to it).
+### 1. Backend on Render
 
-In Vercel → Project → **Settings → Environment Variables**, add the same values as your `.env`, then redeploy:
+New → **Web Service** → connect the GitHub repository, then:
 
-| Variable                | Value                                    |
-| ----------------------- | ---------------------------------------- |
-| `DATABASE_URL`          | Your Neon connection string              |
-| `HINDSIGHT_API_URL`     | Your Hindsight API URL                   |
-| `HINDSIGHT_API_KEY`     | Your Hindsight API key                   |
-| `HINDSIGHT_BANK_PREFIX` | `hivemind-hwh4` (or any prefix you like) |
+| Setting        | Value              |
+| -------------- | ------------------ |
+| Name           | `hivemind-backend` |
+| Root Directory | `backend`          |
+| Runtime        | Node               |
+| Build Command  | `npm install`      |
+| Start Command  | `npm start`        |
 
-Without these, sign-in shows a clear “missing DATABASE_URL” message instead of failing silently.
+Environment variables (values from your `backend/.env`):
+
+| Key                     | Value                       |
+| ----------------------- | --------------------------- |
+| `DATABASE_URL`          | Your Neon connection string |
+| `HINDSIGHT_API_KEY`     | Your Hindsight API key      |
+| `HINDSIGHT_API_URL`     | Your Hindsight API URL      |
+| `HINDSIGHT_BANK_PREFIX` | `hivemind-hwh4`             |
+
+`PORT` and `HOST` are handled automatically on Render. When it is live, `https://<your-service>.onrender.com/api/health` returns `{"ok":true,...}`.
+
+### 2. Frontend on Vercel
+
+1. If your Render URL is not `https://hivemind-backend.onrender.com`, change the `destination` in `frontend/vercel.json` to it.
+2. Vercel → Project → **Settings → General → Root Directory**: `frontend` (framework preset: Vite).
+3. The frontend needs **no environment variables**. Remove any database or Hindsight variables from Vercel; they belong on Render only.
+4. Redeploy.
+
+Render's free plan sleeps after 15 minutes without traffic; the first request afterwards can take up to a minute while it wakes up.
 
 ## What you can do
 
@@ -128,8 +153,8 @@ See [architecture and design decisions](docs/ARCHITECTURE.md) for data flow, per
 ## Tests and development
 
 ```powershell
-npm run check       # 24 unit, API, auth, SDK contract and PostgreSQL tests + production build
-npm run test:e2e    # 4 browser scenarios; build first; uses installed Google Chrome
+npm run check       # 27 backend tests (API, auth, proxy, SDK contract, PostgreSQL) + frontend build
+npm run test:e2e    # builds the frontend, then 4 browser scenarios in installed Google Chrome
 npm run format     # Format source and documentation
 ```
 
@@ -140,17 +165,22 @@ The unit/API suite covers persistent storage, rollback, contact separation, chan
 ## Project layout
 
 ```text
-src/                 React UI and responsive styles
-server/app.js        Validated HTTP API and sign-in guard
-server/auth.js       Password hashing, session tokens and cookies
-server/agent.js      Meeting preparation, sync, recall, and reflection
-server/hindsight.js  Hindsight Cloud client and safe error messages
-server/store.js      PostgreSQL: users, sessions, per-user workspaces (row-locked JSONB)
-tests/               Unit, API, auth, SDK contract, and browser tests
-tests/fixtures/      Synthetic sample data used only by automated tests
-docs/                Architecture, demo script, content drafts, screenshots
-scripts/             Reproducible walkthrough recording
-.env.example         Server-side configuration template
+backend/
+  src/index.js        Server entry (Render runs this)
+  src/app.js          Validated HTTP API, sign-in guard, origin checks
+  src/auth.js         Password hashing, session tokens and cookies
+  src/agent.js        Meeting preparation, sync, recall, and reflection
+  src/hindsight.js    Hindsight Cloud client and safe error messages
+  src/store.js        PostgreSQL: users, sessions, per-user workspaces (row-locked JSONB)
+  tests/              Unit, API, auth, proxy and SDK contract tests (+ test-only sample data)
+  .env.example        Server configuration template
+frontend/
+  src/                React UI and responsive styles
+  vite.config.js      Dev server; forwards /api to the backend on port 3000
+  vercel.json         Forwards /api to the Render backend in production
+e2e/                  Browser tests (Playwright) running both halves together
+scripts/              dev runner, single-process start, walkthrough recording
+docs/                 Architecture, demo script, content drafts, screenshots
 ```
 
 ## Demo and submission material
