@@ -14,11 +14,16 @@ const DNS_TTL_MS = 5 * 60 * 1000;
 async function resolveAddress(hostname) {
   if (isIP(hostname)) return hostname;
   try {
-    return (await lookup(hostname)).address;
+    // Prefer IPv4: some hosts (Render included) cannot open outbound IPv6
+    // connections, and Neon publishes both IPv4 and IPv6 addresses.
+    return (await lookup(hostname, { family: 4 })).address;
   } catch {
     const resolver = new Resolver({ timeout: 5000, tries: 2 });
     resolver.setServers(['1.1.1.1', '8.8.8.8']);
-    const [address] = await resolver.resolve4(hostname).catch(() => resolver.resolve6(hostname));
+    const [address] = await resolver
+      .resolve4(hostname)
+      .catch(() => lookup(hostname).then((r) => [r.address]))
+      .catch(() => resolver.resolve6(hostname));
     if (!address) throw new Error(`Could not resolve database host ${hostname}`);
     return address;
   }

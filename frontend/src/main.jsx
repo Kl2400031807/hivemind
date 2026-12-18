@@ -1739,8 +1739,10 @@ function Root() {
     // in time, show the sign-in page with an explanation.
     fetchWithTimeout('/api/auth/me', {}, 20000)
       .then(async (r) => {
-        if (r.status >= 500) setNotice(SERVER_WAKING);
-        return r.ok ? readJson(r) : { user: null };
+        const data = await readJson(r);
+        // 503 while the server connects to its database; show its reason.
+        if (r.status >= 500) setNotice(data.error || SERVER_WAKING);
+        return r.ok ? data : { user: null };
       })
       .then((d) => setUser(d.user ?? null))
       .catch((error) => {
